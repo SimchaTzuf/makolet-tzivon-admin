@@ -619,7 +619,12 @@
     const list = getOrdersLocal();
     const ord = list.find((o) => o.orderId === orderId || o.id === orderId);
     if (ord && Array.isArray(ord.lines) && ord.lines[lineIdx]) {
-      ord.lines[lineIdx].picked = !ord.lines[lineIdx].picked;
+      const line = ord.lines[lineIdx];
+      if (line.qty != null && Number(line.qty) <= 0) {
+        line.picked = false;
+        return list;
+      }
+      line.picked = !line.picked;
       saveOrdersLocal(list);
       const cfg = getCloudConfig();
       if (cfg.apiUrl && cfg.apiUrl.startsWith("https://")) {
@@ -630,6 +635,44 @@
             method: "PATCH",
             headers,
             body: JSON.stringify({ lines: ord.lines })
+          });
+        } catch (e) {}
+      }
+    }
+    return list;
+  }
+
+  async function updateOrderLineQty(orderId, lineIdx, delta, fallbackUnitPrice) {
+    const list = getOrdersLocal();
+    const ord = list.find((o) => o.orderId === orderId || o.id === orderId);
+    if (ord && Array.isArray(ord.lines) && ord.lines[lineIdx]) {
+      if (ord.origTotalPrice == null) ord.origTotalPrice = Number(ord.totalPrice || 0);
+      const line = ord.lines[lineIdx];
+      if (line.origQty == null) line.origQty = Number(line.qty != null ? line.qty : 1);
+      if ((line.price == null || Number(line.price) === 0) && Number(fallbackUnitPrice) > 0) {
+        line.price = Number(fallbackUnitPrice);
+      }
+      const nextQty = Math.max(0, Number(line.qty != null ? line.qty : 1) + Number(delta || 0));
+      line.qty = nextQty;
+      if (nextQty === 0) line.picked = false;
+
+      const sum = ord.lines.reduce((acc, l) => acc + Number(l.qty != null ? l.qty : 1) * Number(l.price || 0), 0);
+      ord.totalPrice = Math.round(sum * 100) / 100;
+      saveOrdersLocal(list);
+
+      const cfg = getCloudConfig();
+      if (cfg.apiUrl && cfg.apiUrl.startsWith("https://")) {
+        try {
+          const headers = { "Content-Type": "application/json" };
+          if (cfg.adminPin) headers["X-Admin-Pin"] = cfg.adminPin;
+          await fetch(cfg.apiUrl + "/api/orders/" + encodeURIComponent(orderId), {
+            method: "PATCH",
+            headers,
+            body: JSON.stringify({
+              lines: ord.lines,
+              totalPrice: ord.totalPrice,
+              origTotalPrice: ord.origTotalPrice
+            })
           });
         } catch (e) {}
       }
@@ -781,6 +824,7 @@
     submitOrder,
     updateOrderStatus,
     toggleOrderLinePicked,
+    updateOrderLineQty,
     deleteOrder,
     fetchCloudCatalog,
     fetchCloudOrders,

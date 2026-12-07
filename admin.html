@@ -768,19 +768,32 @@
         const matchedSku = ACTIVE_SKUS.find(s => s.id === line.skuId || (line.barcode && s.barcode === line.barcode));
         const photo = line.photo ? resolvePhoto(line.photo) : resolvePhoto(matchedSku);
         const fullName = line.name || (matchedSku && (matchedSku.posName || matchedSku.name)) || "מוצר";
-        const picked = Boolean(line.picked);
+        const unitPrice = Number(line.price || (matchedSku && matchedSku.price) || 0);
+        const qty = Number(line.qty != null ? line.qty : 1);
+        const origQty = line.origQty != null ? Number(line.origQty) : qty;
+        const isZero = qty === 0;
+        const isChanged = qty !== origQty;
+        const picked = Boolean(line.picked) && !isZero;
+        const rowCls = isZero
+          ? "bg-rose-50/60 border-rose-200/70 opacity-80"
+          : (picked ? "bg-emerald-50/70 border-emerald-200/70" : "bg-white border-black/5");
         return `
           <div
             onclick="togglePickLine('${escapeHtml(order.orderId)}', ${idx})"
-            class="flex items-center gap-3 p-2.5 rounded-2xl cursor-pointer transition-colors border ${picked ? "bg-emerald-50/70 border-emerald-200/70" : "bg-white border-black/5"}"
+            class="flex items-center gap-2.5 p-2.5 rounded-2xl cursor-pointer transition-colors border ${rowCls}"
           >
             <img src="${photo}" alt="${escapeHtml(fullName)}" class="w-[54px] h-[54px] rounded-xl object-contain bg-[#FAF8F3] border border-black/5 p-1 shrink-0" />
             <div class="flex-1 min-w-0">
-              <div class="text-sm font-semibold leading-snug ${picked ? "line-through text-[#6E655B]" : ""}">${escapeHtml(fullName)}</div>
+              <div class="text-sm font-semibold leading-snug ${isZero || picked ? "line-through text-[#6E655B]" : ""}">${escapeHtml(fullName)}</div>
+              ${isZero ? `<div class="text-[11px] font-semibold text-rose-700 mt-0.5">חסר במלאי (הוזמן ${origQty})</div>` : (isChanged ? `<div class="text-[11px] font-medium text-amber-800 mt-0.5">הוזמן ${origQty} · עודכן ל־${qty}</div>` : "")}
               ${line.note ? `<div class="text-[11px] text-amber-800 mt-0.5">${escapeHtml(line.note)}</div>` : ""}
             </div>
             <div class="flex items-center gap-2 shrink-0">
-              <span class="px-2.5 py-0.5 rounded-full bg-[#FAF8F3] border border-black/10 text-xs font-bold">×${Number(line.qty || 1)}</span>
+              <div onclick="event.stopPropagation()" dir="ltr" class="inline-flex items-center rounded-full bg-[#FAF8F3] border border-black/10 p-0.5">
+                <button type="button" onclick="event.stopPropagation(); adjustOrderLineQty('${escapeHtml(order.orderId)}', ${idx}, -1, ${unitPrice})" aria-label="הפחת כמות" class="w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold text-[#1E1A16] active:bg-black/10 ${isZero ? "opacity-35" : ""}">−</button>
+                <span class="min-w-[22px] text-center text-xs font-bold tabular-nums ${isZero ? "text-rose-700" : "text-[#1E1A16]"}">${qty}</span>
+                <button type="button" onclick="event.stopPropagation(); adjustOrderLineQty('${escapeHtml(order.orderId)}', ${idx}, 1, ${unitPrice})" aria-label="הוסף כמות" class="w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold text-[#1E1A16] active:bg-black/10">+</button>
+              </div>
               <span class="w-7 h-7 rounded-full border flex items-center justify-center text-xs font-bold ${picked ? "bg-[#2B623D] border-[#2B623D] text-white" : "bg-white border-black/15 text-transparent"}">✓</span>
             </div>
           </div>
@@ -790,7 +803,21 @@
       const waBtn = document.getElementById("orderDetailWaFloatBtn");
       const actionFloatBtn = document.getElementById("orderDetailActionFloatBtn");
       if (waBtn) {
-        waBtn.href = waPhone ? `https://wa.me/${waPhone}` : "#";
+        if (waPhone) {
+          const changedLines = (order.lines || []).filter(l => l && l.origQty != null && Number(l.qty) !== Number(l.origQty));
+          if (changedLines.length > 0) {
+            const diffText = changedLines.map(l => {
+              const qNow = Number(l.qty || 0);
+              return qNow === 0 ? `• ${l.name || "מוצר"}: חסר במלאי` : `• ${l.name || "מוצר"}: סופק ×${qNow} (מתוך ${l.origQty})`;
+            }).join("\n");
+            const msg = `היי ${order.customerName || ""}, עדכון קצר לגבי ההזמנה ממכולת צבעון:\n${diffText}\nסה״כ מעודכן לחיוב: ${formatNis(order.totalPrice)}`;
+            waBtn.href = `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`;
+          } else {
+            waBtn.href = `https://wa.me/${waPhone}`;
+          }
+        } else {
+          waBtn.href = "#";
+        }
         waBtn.classList.toggle("hidden", !waPhone);
       }
       if (actionFloatBtn) {
@@ -875,7 +902,16 @@
     }
 
     async function togglePickLine(orderId, lineIdx) {
+      const orders = window.MakoletSync.getOrdersLocal();
+      const ord = orders.find(o => o.orderId === orderId);
+      const line = ord && Array.isArray(ord.lines) ? ord.lines[lineIdx] : null;
+      if (line && Number(line.qty != null ? line.qty : 1) === 0) return;
       await window.MakoletSync.toggleOrderLinePicked(orderId, lineIdx);
+      renderOrders();
+    }
+
+    async function adjustOrderLineQty(orderId, lineIdx, delta, unitPrice) {
+      await window.MakoletSync.updateOrderLineQty(orderId, lineIdx, delta, unitPrice);
       renderOrders();
     }
 
