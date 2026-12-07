@@ -262,10 +262,9 @@
       sku._computedCats = assigned;
       sku.cats = assigned;
       sku.primaryCat = assigned[0] || "מטבח, שקיות, חד פעמי ובית";
-      if (sku.inStock === false) continue;
       for (const c of assigned) {
         rawCounts.set(c, (rawCounts.get(c) || 0) + 1);
-        if (!rawBestImg.has(c) && sku.img) rawBestImg.set(c, sku.img);
+        if (sku.inStock !== false && !rawBestImg.has(c) && sku.img) rawBestImg.set(c, sku.img);
       }
     }
 
@@ -294,10 +293,14 @@
     // Recompute clean counts
     const counts = new Map();
     const bestImg = new Map();
-    for (const sku of activeSkus) {
+    const fallbackImg = new Map();
+    for (const sku of working) {
       for (const c of sku.cats) {
         counts.set(c, (counts.get(c) || 0) + 1);
-        if (!bestImg.has(c) && sku.img) bestImg.set(c, sku.img);
+        if (sku.img) {
+          if (sku.inStock !== false && !bestImg.has(c)) bestImg.set(c, sku.img);
+          if (!fallbackImg.has(c)) fallbackImg.set(c, sku.img);
+        }
       }
     }
 
@@ -307,7 +310,7 @@
         id: cat,
         label: cat,
         count: cnt,
-        img: bestImg.get(cat) || "p01"
+        img: bestImg.get(cat) || fallbackImg.get(cat) || "p01"
       }));
 
     return { boxes: sortedCats, activeSkus, allSkus: working };
@@ -489,7 +492,7 @@
         if (ed.unit != null) clone.unit = ed.unit;
         if (ed.barcode != null) clone.barcode = ed.barcode;
         if (ed.customPhoto) clone.customPhoto = ed.customPhoto;
-        if (ed.inStock === false) clone.inStock = false;
+        if (typeof ed.inStock === "boolean") clone.inStock = ed.inStock;
         if (Array.isArray(ed.cats) && ed.cats.length > 0) {
           clone.cats = ed.cats.slice();
           clone.primaryCat = ed.cats[0];
