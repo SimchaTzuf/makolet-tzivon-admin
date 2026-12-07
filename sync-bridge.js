@@ -5,7 +5,7 @@
   const ORDERS_KEY = "makolet_tzivon_orders_v1";
   const CLOUD_CFG_KEY = "makolet_tzivon_cloud_cfg_v1";
   const CHANNEL_NAME = "makolet_tzivon_sync";
-  const DEFAULT_CLOUD_API_URL = "https://makolet-tzivon-sync.makolet-tzivon.workers.dev";
+  const DEFAULT_CLOUD_API_URL = "https://makolet-tzivon-sync.vercel.app";
 
   let bc = null;
   try {
@@ -425,7 +425,12 @@
   function getCloudConfig() {
     const saved = readLS(CLOUD_CFG_KEY, null);
     if (saved && typeof saved === "object" && Object.prototype.hasOwnProperty.call(saved, "apiUrl")) {
-      return { apiUrl: saved.apiUrl || "", adminPin: saved.adminPin || "" };
+      let url = saved.apiUrl || "";
+      if (url.includes("makolet-tzivon-sync.makolet-tzivon.workers.dev")) {
+        url = DEFAULT_CLOUD_API_URL;
+        writeLS(CLOUD_CFG_KEY, { apiUrl: url, adminPin: saved.adminPin || "" });
+      }
+      return { apiUrl: url, adminPin: saved.adminPin || "" };
     }
     return { apiUrl: DEFAULT_CLOUD_API_URL, adminPin: "" };
   }

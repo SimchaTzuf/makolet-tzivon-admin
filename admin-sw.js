@@ -1,4 +1,4 @@
-const ADMIN_SHELL_CACHE = "makolet_tzivon_admin_v6";
+const ADMIN_SHELL_CACHE = "makolet_tzivon_admin_v7";
 
 const ADMIN_PRECACHE_URLS = [
   "./",
