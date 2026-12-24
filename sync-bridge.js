@@ -45,29 +45,65 @@
   }
 
   // =========================================================================
-  // 1. CONSOLIDATED 20-CATEGORY ACCURATE TAXONOMY & SIMILARITY ENGINE
+  // 1. LIVE CASHONTAB4 34-CATEGORY TAXONOMY & SIMILARITY ENGINE
   // =========================================================================
+  const SITE_CATEGORY_ORDER = [
+    "אורז וקטניות", "פסטה ואטריות", "קמחים ואפיה", "אופים עוגה ועוגיות",
+    "ריבות וממרחים מתוקים", "טורטיות וקרקרים", "רטבים ומטבלים", "גבינה מותכת",
+    "אגוזים וגרעינים", "פירות מיובשים", "שיבולת שועל", "מוצרי קוקוס",
+    "שימורים וכבושים", "שמנים וחומץ", "ביצים", "סושי ואסייתי",
+    "משקאות", "יינות", "ללא גלוטן", "מזווה מטבח",
+    "תחליפי חלב", "עוגיות וחטיפים", "קפה תה וחליטות", "סוכרים",
+    "מחיות פירות", "טיפוח והיגיינה", "מוצרי אלוורה", "סבון מיכל",
+    "כלים מתכלים וקשיות", "ניירות אפיה אריזה ואחסון", "חומרי ניקוי", "כללי לא למאכל",
+    "לחתול ולכלב", "תבלינים"
+  ];
+  const SITE_CATEGORY_INDEX = new Map(SITE_CATEGORY_ORDER.map((c, i) => [c, i]));
+  const LEGACY_AI_CAT_SET = new Set([
+    "תבלינים, מרקים ומלח", "אפייה, קמחים וסוכר", "אורז, קטניות ודגנים",
+    "פסטה, אטריות ומנות חמות", "שימורים, זיתים וכבושים", "שמנים, רטבים ואסייתי",
+    "ממרחים, ריבות, דבש וטחינה", "אגוזים, גרעינים ופירות מיובשים",
+    "עוגיות, שוקולד וחטיפים", "טורטיות, קרקרים ופריכיות", "קפה, תה וחליטות",
+    "משקאות, מיצים וסמוזי", "ביצים, חלב ותחליפי חלב", "שיער, רחצה ודאודורנטים",
+    "טיפוח פנים, גוף ושמנים", "היגיינה, תינוקות ונייר", "חומרי ניקוי וכביסה",
+    "מטבח, שקיות, חד פעמי ובית"
+  ]);
+
   const COMPLEMENTARY_MAP = {
-    "תבלינים, מרקים ומלח": "שמנים, רטבים ואסייתי",
-    "אפייה, קמחים וסוכר": "ביצים, חלב ותחליפי חלב",
-    "אורז, קטניות ודגנים": "שמנים, רטבים ואסייתי",
-    "פסטה, אטריות ומנות חמות": "שימורים, זיתים וכבושים",
-    "שימורים, זיתים וכבושים": "אורז, קטניות ודגנים",
-    "שמנים, רטבים ואסייתי": "פסטה, אטריות ומנות חמות",
-    "ממרחים, ריבות, דבש וטחינה": "טורטיות, קרקרים ופריכיות",
-    "אגוזים, גרעינים ופירות מיובשים": "ממרחים, ריבות, דבש וטחינה",
-    "עוגיות, שוקולד וחטיפים": "קפה, תה וחליטות",
-    "טורטיות, קרקרים ופריכיות": "ממרחים, ריבות, דבש וטחינה",
-    "קפה, תה וחליטות": "עוגיות, שוקולד וחטיפים",
-    "משקאות, מיצים וסמוזי": "עוגיות, שוקולד וחטיפים",
-    "ביצים, חלב ותחליפי חלב": "אפייה, קמחים וסוכר",
-    "יינות": "אגוזים, גרעינים ופירות מיובשים",
-    "ללא גלוטן": "ביצים, חלב ותחליפי חלב",
-    "שיער, רחצה ודאודורנטים": "טיפוח פנים, גוף ושמנים",
-    "טיפוח פנים, גוף ושמנים": "שיער, רחצה ודאודורנטים",
-    "היגיינה, תינוקות ונייר": "שיער, רחצה ודאודורנטים",
-    "חומרי ניקוי וכביסה": "מטבח, שקיות, חד פעמי ובית",
-    "מטבח, שקיות, חד פעמי ובית": "חומרי ניקוי וכביסה"
+    "אורז וקטניות": "שמנים וחומץ",
+    "פסטה ואטריות": "שימורים וכבושים",
+    "קמחים ואפיה": "ביצים",
+    "אופים עוגה ועוגיות": "סוכרים",
+    "ריבות וממרחים מתוקים": "טורטיות וקרקרים",
+    "טורטיות וקרקרים": "רטבים ומטבלים",
+    "רטבים ומטבלים": "פסטה ואטריות",
+    "גבינה מותכת": "טורטיות וקרקרים",
+    "אגוזים וגרעינים": "פירות מיובשים",
+    "פירות מיובשים": "אגוזים וגרעינים",
+    "שיבולת שועל": "תחליפי חלב",
+    "מוצרי קוקוס": "סושי ואסייתי",
+    "שימורים וכבושים": "אורז וקטניות",
+    "שמנים וחומץ": "תבלינים",
+    "ביצים": "קמחים ואפיה",
+    "סושי ואסייתי": "אורז וקטניות",
+    "משקאות": "עוגיות וחטיפים",
+    "יינות": "אגוזים וגרעינים",
+    "ללא גלוטן": "תחליפי חלב",
+    "מזווה מטבח": "תבלינים",
+    "תחליפי חלב": "קפה תה וחליטות",
+    "עוגיות וחטיפים": "קפה תה וחליטות",
+    "קפה תה וחליטות": "עוגיות וחטיפים",
+    "סוכרים": "קמחים ואפיה",
+    "מחיות פירות": "שיבולת שועל",
+    "טיפוח והיגיינה": "סבון מיכל",
+    "מוצרי אלוורה": "טיפוח והיגיינה",
+    "סבון מיכל": "טיפוח והיגיינה",
+    "כלים מתכלים וקשיות": "ניירות אפיה אריזה ואחסון",
+    "ניירות אפיה אריזה ואחסון": "חומרי ניקוי",
+    "חומרי ניקוי": "ניירות אפיה אריזה ואחסון",
+    "כללי לא למאכל": "חומרי ניקוי",
+    "לחתול ולכלב": "כללי לא למאכל",
+    "תבלינים": "שמנים וחומץ"
   };
 
   const HEBREW_STOPWORDS = new Set([
@@ -90,228 +126,59 @@
   }
 
   function assignSmartCategories(sku) {
-    if (sku._customCats && Array.isArray(sku.cats) && sku.cats.length > 0) {
-      return sku.cats.map(stripCatNumber).filter(Boolean);
+    const cleanCats = Array.isArray(sku && sku.cats)
+      ? sku.cats.map(stripCatNumber).filter((c) => c && !LEGACY_AI_CAT_SET.has(c))
+      : [];
+    const dedup = [];
+    for (const c of cleanCats) {
+      if (!dedup.includes(c)) dedup.push(c);
     }
-    const text = cleanTitle(`${sku.name || ""} ${sku.posName || ""}`);
-    const origCats = (sku.cats || []).map(stripCatNumber);
-    const out = [];
-    const add = (label) => {
-      if (label && !out.includes(label)) out.push(label);
-    };
-    const hasAny = (words) => words.some((w) => text.includes(w));
-
-    const isGlutenFree = origCats.includes("ללא גלוטן") || text.includes("ללא גלוטן") || text.includes("קסנטאן");
-
-    // 1. Kitchen foil, bags, disposable tableware, candles, general household & pet food (must precede cleaning!)
-    if (hasAny([
-      "נייר אפיה", "נייר אפייה", "מגבות נייר", "תבניות נייר", "תבנית אפיה",
-      "רדיד אלומיניום", "ניילון נצמד", "כיסוי ניילון", "שקיות נייר", "שקיות אשפה",
-      "שקיות לצליה", "קוקי שקיות", "קופסת אחסון", "מפיות", "כוסות קרטון",
-      "קש מקש", "צלחות ", "קעריות מרק", "סכינים מעץ", "כפות עץ", "מזלגות עץ",
-      "נר נשמה", "נרות שבת", "נרות חימום", "נרות חנוכה",
-      "דורסל", "פחם", "שיפודי", "מנגל", "כיסא כתר", "כפפות ניטריל", "פריסקיז"
-    ]) || origCats.includes("ניירות אפיה אריזה ואחסון") || origCats.includes("כלים מתכלים וקשיות")) {
-      add("מטבח, שקיות, חד פעמי ובית");
-    // 2. Cleaning, dishwashing & laundry (must check מרכך כביסה before hair conditioner!)
-    } else if (hasAny([
-      "מרכך כביסה", "ג ל כביסה", "דפי כביסה", "נוזל כלים", "טבליות לניקוי",
-      "דפי מדיח", "מדיח", "מנקה רב תכליתי", "נוזל רצפות", "מטליות רצפה",
-      "כריות יפניות", "מסיר שומנים", "ניקוי אסלות", "מנקה אמבטיות",
-      "מלבין", "אקונומיקה", "נוזל שמשות", "ניקוי"
-    ])) {
-      add("חומרי ניקוי וכביסה");
-    // 3. Hygiene, baby care & paper toiletries (check baby/toothpaste before soaps & aloe!)
-    } else if (hasAny([
-      "לתינוק", "תינוק", "מגבונים", "נייר טואלט", "טישו", "מקלוני כותנה",
-      "צמר גפן", "משחת שיניים", "מברשת שיניים", "גילוח", "אפטר שייב",
-      "אולטרסול", "פלסטרים", "אלכוהול 70"
-    ])) {
-      add("היגיינה, תינוקות ונייר");
-    // 4. Hair, bath soaps & deodorants (strictly hair conditioner, not laundry softener)
-    } else if (hasAny([
-      "שמפו", "מרכך לכל סוגי", "מרכך לשיער", "מרכך שיער", "מסכת הזנה",
-      "מסיכת שיער", "מסיכה לשיער", "לשיער", "סבון גוף", "סבון רחצה",
-      "תחליב רחצה", "סבון ידיים", "סבון מוצק", "דאודורנט"
-    ])) {
-      add("שיער, רחצה ודאודורנטים");
-    // 5. Facial/body skincare, essential oils & aloe vera treatments
-    } else if (hasAny([
-      "סבון פנים", "קרם גוף", "קרם פנים", "משחת פלא", "חמאת שיאה",
-      "מסכת מינרלים", "סרום פעיל", "קרם הבהרה", "שמן אתרי", "שמן המפ",
-      "שמן עיסוי", "שמן חוחובה", "שמן שקדים", "אלוורה", "אלווורה", "אלוה ",
-      "בי פולן"
-    ])) {
-      add("טיפוח פנים, גוף ושמנים");
-    // 6. Wines
-    } else if (origCats.includes("יינות") || text.startsWith("יין ")) {
-      add("יינות");
-    // 7. Drinks, juices & smoothies
-    } else if (hasAny([
-      "סמוזי", "מיץ ", "תרכיז תפוחים", "תירוש", "ויטמינצ יק", "ויטמינציק",
-      "פיוז טי", "מים מינרליים", "מי קוקוס"
-    ]) || origCats.includes("מחיות פירות") || origCats.includes("משקאות")) {
-      add("משקאות, מיצים וסמוזי");
-    // 8. Cookies (incl. chocolate-chip cookies) & Oblaten before baking chocolate chips
-    } else if (hasAny(["עוגיות", "פתי בר", "ופלים", "דובשניות", "אובלטים", "חטיף קוקוס", "חטיפי קוקוס"])) {
-      add("עוגיות, שוקולד וחטיפים");
-    // 9. Tortillas, crackers & rice cakes (before flours/rice so "טורטייה מקמח חיטה" stays here!)
-    } else if (origCats.includes("טורטיות וקרקרים") || hasAny([
-      "טורטיה", "טורטייה", "ברוסקטות", "קרקר", "פריכיות", "לחמית", "פת פריכה", "פתית "
-    ])) {
-      add("טורטיות, קרקרים ופריכיות");
-    // 10. Flours, baking aids, cocoa, chocolate chips, puddings & sweeteners (before coffee so espresso pudding & cocoa stay here!)
-    } else if (
-      text.startsWith("קמח ") ||
-      hasAny([
-        "קסנטאן", "אבקת אפיה", "אבקת אפייה", "שמרים", "סודה לשתייה",
-        "קורנפלור", "פודינג", "תמצית וניל", "סוכריות לקישוט", "קקאו",
-        "שוקולד ציפס", "שוקולד צ יפס", "ציפוי פז", "צפוי פז", "פרג טחון",
-        "סולת חיטה", "פירורי לחם", "פנקו ", "אבקת סוכר", "סוכר וניל",
-        "סוכר לבן", "סוכר חום", "סוכר קנים", "סוכר חום דמררה", "סירופ מייפל",
-        "סילאן", "קוקוס טחון"
-      ])
-    ) {
-      add("אפייה, קמחים וסוכר");
-    // 11. Coffee, tea & herbal infusions (no cocoa, no espresso pudding, no cinnamon sticks)
-    } else if (hasAny(["קפה", "תה ", "תה ירוק", "חליטת", "צ אי מסאלה", "אספרסו", "הייר ליבינג", "בונומלי"])) {
-      add("קפה, תה וחליטות");
-    // 12. Chocolate bars, sweets, protein bars & snacks (after cookies, baking chocolate chips & coffee!)
-    } else if (hasAny([
-      "שוקולד", "טופיפי", "קרמבו", "מנטוס", "סוכריות", "מסטיק", "במבה",
-      "פרוטאין", "חלבון", "חטיף", "פופקורן", "צ יפס"
-    ])) {
-      add("עוגיות, שוקולד וחטיפים");
-    // 13. Pasta, egg noodles & instant noodles (must precede eggs & canned!)
-    } else if (hasAny([
-      "פסטה", "ספגטי", "לזניה", "פתיתים", "אטריות", "איטריות", "נודלס", "מנה חמה"
-    ]) && !text.includes("רוטב ")) {
-      add("פסטה, אטריות ומנות חמות");
-    // 14. Spreads, jams, honey, tahini & nut butters (check before nuts & dried fruits!)
-    } else if (
-      text.startsWith("דבש ") ||
-      origCats.includes("דבש טהור") ||
-      hasAny([
-        "מעדן ", "ממרח ", "טחינה", "חמאת שקדים", "חמאת בוטנים", "השחר ממרח"
-      ])
-    ) {
-      add("ממרחים, ריבות, דבש וטחינה");
-    // 15. Eggs, dairy & plant-based milk alternatives
-    } else if (hasAny([
-      "ביצים", "גבינה מותכת", "משקה אורז", "משקה שקדים", "משקה סויה",
-      "משקה שיבולת", "ויטריז", "נוזל אגוזי קוקוס", "קרם קוקוס"
-    ]) || origCats.includes("ביצים") || origCats.includes("תחליפי חלב") || origCats.includes("גבינה מותכת")) {
-      add("ביצים, חלב ותחליפי חלב");
-    // 16. Canned tomatoes/concentrate, pickles, olives, canned fish & sun-dried tomatoes (BEFORE spices & oils!)
-    } else if (hasAny([
-      "טונה", "סרדינים", "אנשובי", "זיתים", "מלפפונים במלח", "מלפפונים אורגניים",
-      "מלפפונים בחומץ", "גרגירי חומוס במי מלח", "גרעיני תירס מתוק", "תורמוס במי מלח",
-      "עלי גפן ממולאים", "פולפה מוטי", "עגבניות חתוכות", "עגבניות אורגניות מרוסקות",
-      "עגבניות מרוסקות", "רכז עגבניות", "רסק עגבניות", "עגבניות מיובשות"
-    ])) {
-      add("שימורים, זיתים וכבושים");
-    // 17. Spices, herbs, table salts & soup powders (strict text.startsWith("מלח ") avoids במי מלח / ללא סוכר ומלח!)
-    } else if (
-      text.startsWith("מלח ") ||
-      hasAny([
-        "קנהמלה", "קינמון", "פפריקה", "כורכום", "כמון", "פלפל שחור",
-        "אורגנו", "שום גבישי", "ציפורן", "זנגביל", "קורנית", "טימין",
-        "זעתר", "סומק", "תיבול", "תבלין לעוף", "מרק ירקות", "מרק בטעם", "מרק עוף"
-      ])
-    ) {
-      add("תבלינים, מרקים ומלח");
-    // 18. Oils, vinegars, sauces & Asian specialties (before nuts so sesame oil goes here!)
-    } else if (origCats.includes("שמנים וחומץ") || origCats.includes("רטבים ומטבלים") || origCats.includes("סושי ואסייתי") || hasAny([
-      "שמן זית", "שמן קנולה", "שמן חמניות", "שמן גרעיני", "שמן שומשום", "שמן קוקוס",
-      "חומץ", "קרם בלסמי", "רוטב ", "קטשופ", "מיונז", "חרדל", "אורז סושי",
-      "נורי", "דפי אורז", "מירין", "ג ינגר לבן"
-    ])) {
-      add("שמנים, רטבים ואסייתי");
-    // 19. Nuts, seeds & dried fruits (pure nuts, seeds & dried fruit only!)
-    } else if (hasAny([
-      "שקד ", "פקאן", "קשיו", "בוטנים", "פיסטוק", "שומשום", "זרעי ",
-      "גרעיני חמני", "גרעיני דלעת", "אגוז", "צנוברים", "ערמונים", "ג עלה",
-      "צימוקים", "תמר ", "תמרים", "חמוציות", "שזיפים מיובשים", "משמש מיובש",
-      "תפוח עץ מיובש", "בננות מיובשות"
-    ])) {
-      add("אגוזים, גרעינים ופירות מיובשים");
-    // 20. Rice, legumes, grains & cereals
-    } else if (origCats.includes("אורז וקטניות") || hasAny([
-      "אורז", "עדשים", "אפונה", "בורגול", "כוסמת", "קינואה", "חומוס סוגת",
-      "שעועית", "חיטה סוגת", "קוסקוס", "שיבולת שועל", "גרנולה", "פצפוצי אורז",
-      "קורנפלקס", "ברנפלקס", "שקדי מרק", "טפיוקה"
-    ])) {
-      add("אורז, קטניות ודגנים");
-    } else {
-      add("מטבח, שקיות, חד פעמי ובית");
-    }
-
-    if (isGlutenFree) add("ללא גלוטן");
-    return out;
+    if (dedup.length > 0) return dedup;
+    const primary = stripCatNumber(sku && sku.primaryCat);
+    if (primary && !LEGACY_AI_CAT_SET.has(primary)) return [primary];
+    return ["מזווה מטבח"];
   }
 
   function classifyAndBuildCategories(skus) {
     const activeSkus = (skus || []).filter((s) => s && !s._deleted && s.inStock !== false);
     const working = (skus || []).filter((s) => s && !s._deleted);
 
-    const rawCounts = new Map();
-    const rawBestImg = new Map();
+    const counts = new Map();
+    const bestImg = new Map();
+    const fallbackImg = new Map();
 
     for (const sku of working) {
       const assigned = assignSmartCategories(sku);
       sku._computedCats = assigned;
       sku.cats = assigned;
-      sku.primaryCat = assigned[0] || "מטבח, שקיות, חד פעמי ובית";
+      sku.primaryCat = assigned[0] || "מזווה מטבח";
+      const photoUrl = sku.customPhoto || sku.origUrl || (sku.img && String(sku.img).startsWith("http") ? sku.img : "");
       for (const c of assigned) {
-        rawCounts.set(c, (rawCounts.get(c) || 0) + 1);
-        if (sku.inStock !== false && !rawBestImg.has(c) && sku.img) rawBestImg.set(c, sku.img);
-      }
-    }
-
-    // Fold tiny custom/orphan categories (< 2 items) unless owner explicitly set custom category
-    const tinyCats = new Set();
-    for (const [c, cnt] of rawCounts.entries()) {
-      if (cnt < 2) tinyCats.add(c);
-    }
-    if (tinyCats.size > 0) {
-      for (const sku of working) {
-        if (sku._customCats) continue;
-        let changed = false;
-        const folded = [];
-        for (const c of sku.cats) {
-          const next = tinyCats.has(c) ? "מטבח, שקיות, חד פעמי ובית" : c;
-          if (next !== c) changed = true;
-          if (!folded.includes(next)) folded.push(next);
-        }
-        if (changed) {
-          sku.cats = folded;
-          sku.primaryCat = folded[0] || "מטבח, שקיות, חד פעמי ובית";
-        }
-      }
-    }
-
-    // Recompute clean counts
-    const counts = new Map();
-    const bestImg = new Map();
-    const fallbackImg = new Map();
-    for (const sku of working) {
-      for (const c of sku.cats) {
         counts.set(c, (counts.get(c) || 0) + 1);
-        if (sku.img) {
-          if (sku.inStock !== false && !bestImg.has(c)) bestImg.set(c, sku.img);
-          if (!fallbackImg.has(c)) fallbackImg.set(c, sku.img);
+        if (photoUrl) {
+          if (sku.inStock !== false && !bestImg.has(c)) bestImg.set(c, photoUrl);
+          if (!fallbackImg.has(c)) fallbackImg.set(c, photoUrl);
         }
       }
     }
 
     const sortedCats = Array.from(counts.entries())
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "he"))
-      .map(([cat, cnt]) => ({
-        id: cat,
-        label: cat,
-        count: cnt,
-        img: bestImg.get(cat) || fallbackImg.get(cat) || "p01"
-      }));
+      .sort((a, b) => {
+        const ia = SITE_CATEGORY_INDEX.has(a[0]) ? SITE_CATEGORY_INDEX.get(a[0]) : 9999;
+        const ib = SITE_CATEGORY_INDEX.has(b[0]) ? SITE_CATEGORY_INDEX.get(b[0]) : 9999;
+        if (ia !== ib) return ia - ib;
+        return b[1] - a[1] || a[0].localeCompare(b[0], "he");
+      })
+      .map(([cat, cnt]) => {
+        const chosenPhoto = bestImg.get(cat) || fallbackImg.get(cat) || "./logo_circle.png";
+        return {
+          id: cat,
+          label: cat,
+          count: cnt,
+          img: chosenPhoto,
+          photo: chosenPhoto
+        };
+      });
 
     return { boxes: sortedCats, activeSkus, allSkus: working };
   }
@@ -494,9 +361,12 @@
         if (ed.customPhoto) clone.customPhoto = ed.customPhoto;
         if (typeof ed.inStock === "boolean") clone.inStock = ed.inStock;
         if (Array.isArray(ed.cats) && ed.cats.length > 0) {
-          clone.cats = ed.cats.slice();
-          clone.primaryCat = ed.cats[0];
-          clone._customCats = true;
+          const cleanCats = ed.cats.map(stripCatNumber).filter((c) => c && !LEGACY_AI_CAT_SET.has(c));
+          if (cleanCats.length > 0) {
+            clone.cats = cleanCats;
+            clone.primaryCat = cleanCats[0];
+            clone._customCats = true;
+          }
         }
       }
       out.push(clone);
